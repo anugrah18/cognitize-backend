@@ -1,13 +1,66 @@
 # uvicorn main:app --reload --port 8000
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from agent import get_agent
+from pydantic import BaseModel
+import json
 
 app = FastAPI()
+
+class QueryRequest(BaseModel):
+    question: str
 
 @app.get("/ping")
 async def root():
     return {"message": "ReAct Agent is up and running!"}
 
+@app.post("/ask")
+async def ask_question(payload: QueryRequest, user_id: str = Query(...)):
+    if not user_id.strip():
+        raise HTTPException(status_code=400, detail="user_id is required")
 
-# TODO : ADD API CALL TO ASK AGENTS
+    agent = get_agent(user_id)
+
+    base_question = payload.question
+    max_retries = 2
+
+    for attempt in range(max_retries):
+        # Modify question only for retries
+        question = base_question
+        if attempt > 0:
+            question += " (get info by looking up on sources)"
+
+        response = agent.run(question)
+
+        try:
+            response_json = json.loads(response)
+
+            # If info is not obtained via tool calling, retry
+            if not response_json.get("origin"):
+                if attempt < max_retries - 1:
+                    continue
+                else:
+                    return {
+                        "answer": "There was an error while getting info, please try again.",
+                        "sources": [],
+                        "question": base_question
+                    }
+
+            # Add original question to response
+            response_json["question"] = base_question
+            return response_json
+
+        except json.JSONDecodeError:
+            if attempt < max_retries - 1:
+                continue
+            return {
+                "answer": "There was an error while parsing info, please try again.",
+                "sources": [],
+                "question": base_question
+            }
+
+    return {
+        "answer": "Failed to get a valid response.",
+        "sources": [],
+        "question": base_question
+    }
