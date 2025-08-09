@@ -1,0 +1,66 @@
+from langchain.agents import initialize_agent,AgentType
+from langchain.chat_models import ChatOpenAI
+import os
+from dotenv import load_dotenv
+from langchain.memory import ConversationSummaryBufferMemory
+from typing import Dict
+
+load_dotenv()
+OPENAPI_KEY = os.getenv("OPENAI_API_KEY")
+
+# Langsmith Tracing setup
+# TODO: ADD LANGSMITH TRACING.
+
+# Define the LLM
+llm = ChatOpenAI(
+    temperature=0,
+    openai_api_key=OPENAPI_KEY,
+    model="gpt-4.1-mini",
+    tiktoken_model_name="gpt-4"
+)
+
+# Tool setup
+# TODO: ADD TOOLS HERE.
+
+# Custom instruction that forces the agent to always use tools for answering
+custom_prefix = """
+You are a helpful AI assistant that always uses tools to answer user questions.
+You have access to the chat history.
+
+Rules:
+- You MUST use the tools provided — do not answer directly.
+- Use `search_docs_tool` for knowledge-based or research-style queries.
+
+Start reasoning and choose the correct tool to use.
+Chat history:
+{chat_history}
+"""
+
+# Define the tools the agent is allowed to use
+tools = []
+
+# In-memory cache for agents by user_id
+user_agents: Dict[str, object] = {}
+
+# Function that creates/gets and returns the ReAct-style agent with memory
+def build_agent_with_memory_for_user(session_id: str):
+    # Set up memory to track conversation history for this user
+    memory = ConversationSummaryBufferMemory(llm=llm, memory_key="chat_history", return_messages=True,
+                                             max_token_limit=1000)
+
+    # Initialize the ReAct-style agent with conversational memory and tool forcing
+    agent = initialize_agent(
+        tools = tools,
+        llm= llm,
+        agent = AgentType.CONVERSATIONAL_REACT_DESCRIPTION,
+        agent_kwargs={"prefix": custom_prefix},
+        verbose= True,
+        memory=memory,
+        handle_parsing_errors=True
+    )
+    return agent
+
+def get_agent(user_id: str):
+    if user_id not in user_agents:
+        user_agents[user_id] = build_agent_with_memory_for_user(user_id)
+    return user_agents[user_id]

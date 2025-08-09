@@ -131,5 +131,5 @@ def embed_docs():
 
     save_index(index)
 
-if __name__ == "__main__":
-    embed_docs()
+# if __name__ == "__main__":
+#     embed_docs()
