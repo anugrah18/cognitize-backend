@@ -6,6 +6,7 @@ from langchain.schema import HumanMessage
 from langchain.tools import tool
 from langchain.vectorstores import Chroma
 from langchain_openai import OpenAIEmbeddings
+from langchain.prompts import PromptTemplate
 
 load_dotenv()
 
@@ -101,5 +102,38 @@ def build_search_docs_tool_with_memory(memory, llm):
         }, indent=2)
 
     return search_docs
+
+
+def build_summarize_memory_tool(memory, llm):
+    @tool(return_direct=True)
+    def summarize_memory(dummy_input: str = "") -> str:
+        """
+        Summarize the full conversation history. Should be used when the user asks for a recap or summary.
+        """
+        messages = memory.chat_memory.messages
+        if not messages:
+            return "There is no conversation history yet to summarize."
+
+        history_str = "\n".join([
+            f"User: {msg.content}" if isinstance(msg, HumanMessage)
+            else f"AI: {msg.content}" for msg in messages
+        ])
+
+        prompt = PromptTemplate.from_template("""
+               Summarize the following conversation between a user and an AI assistant in a few sentences
+               and mention what specific topics were discussed:
+
+               {history}
+        """)
+        response = llm.invoke(prompt.format(history=history_str))
+
+        summary_text = response.content if hasattr(response, "content") else str(response)
+
+        return json.dumps({
+            "answer": summary_text,
+            "origin": "tool"
+        }, indent=2)
+
+    return summarize_memory
 
 
