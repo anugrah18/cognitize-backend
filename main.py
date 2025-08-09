@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, Query
 from agent import get_agent
 from pydantic import BaseModel
 import json
+from agent import user_agents
 
 app = FastAPI()
 
@@ -13,6 +14,10 @@ class QueryRequest(BaseModel):
 @app.get("/ping")
 async def root():
     return {"message": "ReAct Agent is up and running!"}
+
+@app.get("/agents-list")
+async def agents_list():
+    return {"active_user_ids": list(user_agents.keys())}
 
 @app.post("/ask")
 async def ask_question(payload: QueryRequest, user_id: str = Query(...)):
