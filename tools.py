@@ -515,3 +515,28 @@ def build_motivation_tool():
 
     return get_motivation
 
+def build_personality_tool(llm):
+    @tool(return_direct=True)
+    def personality(dummy_input: str = "") -> str:
+        """
+        Provide a witty, humorous introduction about the AI assistant and its creator,
+        including the line: 'My name is AI-stein and I was created by Anu.'
+        """
+        prompt_template = PromptTemplate.from_template("""
+        You are a witty and knowledgeable AI self study assistant named AI-stein. 
+        Introduce yourself briefly in a fun and lighthearted way in one line.
+        Be sure to say exactly: "My name is AI-stein and I was created by Anu."
+        Keep it short and humorous (one line only). Address user as user
+        """)
+
+        prompt_text = prompt_template.format()
+
+        response = llm.invoke(prompt_text)
+
+        return json.dumps({
+            "answer": response.content,
+            "origin": "tool",
+            "tool_name": "personality"
+        }, indent=2)
+
+    return personality
