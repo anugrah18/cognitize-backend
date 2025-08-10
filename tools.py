@@ -10,6 +10,8 @@ from langchain.prompts import PromptTemplate
 from embedding import embed_docs
 import requests
 
+from utils.youtube import extract_video_id
+
 load_dotenv()
 
 # ---- constants -----
@@ -421,3 +423,66 @@ def build_dictionary_tool():
             }, indent=2)
 
     return dictionary_lookup
+
+def build_youtube_videos_tool(user_id: str):
+    @tool(return_direct=True)
+    def get_youtube_videos(topic_name: str) -> str:
+        """
+        Lookup any visual content based on YouTube video for this topic
+
+        Return YouTube video list for the given topic from the user's metadata.
+        If no videos are found, returns an informative message.
+        """
+        try:
+            user_docs_dir = os.path.join(user_id, "docs")
+            os.makedirs(user_docs_dir, exist_ok=True)
+            metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
+            metadata = load_metadata(metadata_path)
+            if not metadata:
+                return json.dumps({
+                    "answer": "There are no topics in your workspace yet.",
+                    "origin": "tool"
+                }, indent=2)
+
+            topic_data = metadata.get(topic_name)
+            if not topic_data:
+                return json.dumps({
+                    "answer": f"Topic '{topic_name}' not found in workspace.",
+                    "origin": "tool"
+                }, indent=2)
+
+            youtube_list = topic_data.get("youtube", [])
+            if not youtube_list:
+                return json.dumps({
+                    "answer": f"No YouTube videos found for topic '{topic_name}'.",
+                    "videos": youtube_list,
+                    "origin": "tool"
+                }, indent=2)
+
+            # Add thumbnail URL for each video
+            videos_with_thumbnails = []
+            for video in youtube_list:
+                video_url = video.get("link", "")
+                video_id = extract_video_id(video_url)
+                thumbnail_url = f"https://img.youtube.com/vi/{video_id}/hqdefault.jpg" if video_id else None
+                videos_with_thumbnails.append({
+                    "title": video.get("title", ""),
+                    "link": video_url,
+                    "thumbnail": thumbnail_url
+                })
+
+            return json.dumps({
+                "answer": f"Found {len(youtube_list)} YouTube video(s) for topic '{topic_name}'.",
+                "videos": videos_with_thumbnails,
+                "origin": "tool"
+            }, indent=2)
+
+        except Exception as e:
+            return json.dumps({
+                "answer": "Failed to retrieve YouTube videos.",
+                "error": str(e),
+                "origin": "tool"
+            }, indent=2)
+
+    return get_youtube_videos
