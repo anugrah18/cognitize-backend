@@ -36,20 +36,18 @@ Chat history:
 {chat_history}
 """
 
-#  ---- Define the tools the agent is allowed to use ----
-tools = [build_search_docs_tool_with_memory]
 
 # ---- In-memory cache for agents by user_id ----
 user_agents: Dict[str, object] = {}
 
 # ---- Function that builds and returns a new ReAct-style agent with memory ----
-def build_agent_with_memory_for_user(session_id: str):
+def build_agent_with_memory_for_user(user_id: str):
     # Set up memory to track conversation history for this user
     memory = ConversationSummaryBufferMemory(llm=llm, memory_key="chat_history", return_messages=True,
                                              max_token_limit=1000)
 
     # Tool setup
-    search_docs_tool = build_search_docs_tool_with_memory(memory, llm)
+    search_docs_tool = build_search_docs_tool_with_memory(memory, llm,user_id)
     summarize_tool = build_summarize_memory_tool(memory, llm)
 
     # Initialize the ReAct-style agent with conversational memory and tool forcing

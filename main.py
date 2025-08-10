@@ -5,6 +5,9 @@ from agent import get_agent
 from pydantic import BaseModel
 import json
 from agent import user_agents
+import os
+from embedding import embed_docs
+from utils.log import logger
 
 app = FastAPI()
 
@@ -23,6 +26,11 @@ async def agents_list():
 async def ask_question(payload: QueryRequest, user_id: str = Query(...)):
     if not user_id.strip():
         raise HTTPException(status_code=400, detail="user_id is required")
+
+    if not os.path.exists(user_id):
+        # If missing, generate basic workspace for user before proceeding
+        embed_docs(user_id)
+        logger.info(f"Workspace creation completed for user: {user_id}")
 
     agent = get_agent(user_id)
 

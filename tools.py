@@ -15,7 +15,7 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-ada-002")
 METADATA_PATH = "docs/metadata.json"
 
-def build_search_docs_tool_with_memory(memory, llm):
+def build_search_docs_tool_with_memory(memory, llm,user_id):
     @tool(return_direct=True)
     def search_docs(query: str) -> str:
         """
@@ -32,7 +32,10 @@ def build_search_docs_tool_with_memory(memory, llm):
             model=EMBEDDING_MODEL,
             openai_api_key=OPENAI_API_KEY
         )
-        vectordb = Chroma(persist_directory=CHROMA_DIR, embedding_function=embeddings)
+        # Use user-specific chroma directory
+        user_chroma_dir = os.path.join(user_id, CHROMA_DIR)
+
+        vectordb = Chroma(persist_directory=user_chroma_dir, embedding_function=embeddings)
 
         docs_with_scores = vectordb.similarity_search_with_score(full_query, k=5)
         filtered_docs_with_scores = [(doc, score) for doc, score in docs_with_scores if score < 0.6]
