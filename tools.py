@@ -10,7 +10,9 @@ from langchain.prompts import PromptTemplate
 from embedding import embed_docs
 import requests
 
+from utils.quotes import MOTIVATION_QUOTES
 from utils.youtube import extract_video_id
+import random
 
 load_dotenv()
 
@@ -142,7 +144,8 @@ def build_summarize_memory_tool(memory, llm):
 
         prompt = PromptTemplate.from_template("""
                Summarize the following conversation between a user and an AI assistant in a few sentences
-               and mention what specific topics were discussed:
+               and mention what specific topics were discussed. Also refer to AI in first person and reply like how 
+               a human would:
 
                {history}
         """)
@@ -486,3 +489,17 @@ def build_youtube_videos_tool(user_id: str):
             }, indent=2)
 
     return get_youtube_videos
+
+def build_motivation_tool():
+    @tool(return_direct=True)
+    def get_motivation(dummy_input: str = "") -> str:
+        """
+        Provide a random motivational quote to inspire the user.
+        """
+        quote = random.choice(MOTIVATION_QUOTES)
+        return json.dumps({
+            "answer": f"Here's a quote to cheer you up : {quote}",
+            "origin": "tool"
+        }, indent=2)
+
+    return get_motivation
