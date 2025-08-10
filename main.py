@@ -1,4 +1,4 @@
-# uvicorn main:app --reload --port 8000
+# uvicorn main:app --reload --port 8001
 
 from fastapi import FastAPI, HTTPException, Query
 from agent import get_agent
@@ -8,8 +8,18 @@ from agent import user_agents
 import os
 from embedding import embed_docs
 from utils.log import logger
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+
+# Add this middleware before any routes
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # or specify allowed origins like ["https://example.com"]
+    allow_credentials=True,
+    allow_methods=["*"],  # or specify methods like ["GET", "POST"]
+    allow_headers=["*"],  # or specify allowed headers
+)
 
 class QueryRequest(BaseModel):
     question: str
