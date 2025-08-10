@@ -25,7 +25,12 @@ DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
 
 
 # Load existing metadata or create new
-def load_metadata(metadata_path):
+def load_metadata(user_id):
+    # User-specific metadata path
+    user_docs_dir = os.path.join(user_id, "docs")
+    os.makedirs(user_docs_dir, exist_ok=True)
+    metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
     if os.path.exists(metadata_path):
         with open(metadata_path, "r") as f:
             metadata = json.load(f)
@@ -183,13 +188,8 @@ def build_update_metadata_tool(user_id: str):
             mode = parts[0].lower()
             topic = parts[1]
 
-            # User-specific metadata path
-            user_docs_dir = os.path.join(user_id, "docs")
-            os.makedirs(user_docs_dir, exist_ok=True)
-            metadata_path = os.path.join(user_docs_dir, "metadata.json")
-
             # Load existing metadata or create new
-            metadata = load_metadata(metadata_path)
+            metadata = load_metadata(user_id)
 
             if topic not in metadata:
                 metadata[topic] = {"pdf": [], "wikipedia": [], "youtube": []}
@@ -219,7 +219,11 @@ def build_update_metadata_tool(user_id: str):
                     "origin": "tool"
                 }, indent=2)
 
-            # Save updated metadata
+            # metadata path
+            user_docs_dir = os.path.join(user_id, "docs")
+            os.makedirs(user_docs_dir, exist_ok=True)
+            metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
             with open(metadata_path, "w") as f:
                 json.dump(metadata, f, indent=2)
 
@@ -247,14 +251,14 @@ def build_recommend_topics_tool(llm,user_id):
         """
         Recommend top 3 study topics based on available metadata resources.
         """
-        # User-specific metadata path
-        user_docs_dir = os.path.join(user_id, "docs")
-        os.makedirs(user_docs_dir, exist_ok=True)
-        metadata_path = os.path.join(user_docs_dir, "metadata.json")
 
-        metadata = load_metadata(metadata_path)
+        metadata = load_metadata(user_id)
         if not metadata:
-            return "No topics available to recommend."
+            return json.dumps({
+            "answer": "Cannot recommend as I can't find any topics in your current workspace",
+            "origin": "tool"
+        }, indent=2)
+
 
         topics_list = []
         for topic, resources in metadata.items():
@@ -293,13 +297,13 @@ def build_summarize_workspace_tool(llm, user_id):
         """
         Summarize the topics and resources currently in the user's study workspace.
         """
-        user_docs_dir = os.path.join(user_id, "docs")
-        os.makedirs(user_docs_dir, exist_ok=True)
-        metadata_path = os.path.join(user_docs_dir, "metadata.json")
 
-        metadata = load_metadata(metadata_path)
+        metadata = load_metadata(user_id)
         if not metadata:
-            return "There are no topics in your workspace yet."
+            return json.dumps({
+            "answer": "There are no topics currently in your workspace.",
+            "origin": "tool"
+        }, indent=2)
 
         topics_list = []
         for topic, resources in metadata.items():
@@ -341,11 +345,8 @@ def build_delete_topic_tool(user_id: str):
         Delete a topic and all its metadata from the user's study workspace.
         """
         try:
-            user_docs_dir = os.path.join(user_id, "docs")
-            os.makedirs(user_docs_dir, exist_ok=True)
-            metadata_path = os.path.join(user_docs_dir, "metadata.json")
 
-            metadata = load_metadata(metadata_path)
+            metadata = load_metadata(user_id)
             if not metadata:
                 return json.dumps({
                     "answer": "There are no topics in your workspace yet.",
@@ -358,7 +359,12 @@ def build_delete_topic_tool(user_id: str):
                     "origin": "tool"
                 }, indent=2)
 
+
             metadata.pop(topic_name)
+
+            user_docs_dir = os.path.join(user_id, "docs")
+            os.makedirs(user_docs_dir, exist_ok=True)
+            metadata_path = os.path.join(user_docs_dir, "metadata.json")
 
             with open(metadata_path, "w") as f:
                 json.dump(metadata, f, indent=2)
@@ -444,11 +450,7 @@ def build_youtube_videos_tool(user_id: str):
         If no videos are found, returns an informative message.
         """
         try:
-            user_docs_dir = os.path.join(user_id, "docs")
-            os.makedirs(user_docs_dir, exist_ok=True)
-            metadata_path = os.path.join(user_docs_dir, "metadata.json")
-
-            metadata = load_metadata(metadata_path)
+            metadata = load_metadata(user_id)
             if not metadata:
                 return json.dumps({
                     "answer": "There are no topics in your workspace yet.",
@@ -512,3 +514,4 @@ def build_motivation_tool():
         }, indent=2)
 
     return get_motivation
+
