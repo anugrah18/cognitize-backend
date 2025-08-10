@@ -318,3 +318,50 @@ def build_summarize_workspace_tool(llm, user_id):
         }, indent=2)
 
     return summarize_workspace
+
+
+def build_delete_topic_tool(user_id: str):
+    @tool(return_direct=True)
+    def delete_topic(topic_name: str) -> str:
+        """
+        Delete a topic and all its metadata from the user's study workspace.
+        """
+        try:
+            user_docs_dir = os.path.join(user_id, "docs")
+            os.makedirs(user_docs_dir, exist_ok=True)
+            metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
+            metadata = load_metadata(metadata_path)
+            if not metadata:
+                return json.dumps({
+                    "answer": "There are no topics in your workspace yet.",
+                    "origin": "delete_topic"
+                }, indent=2)
+
+            if topic_name not in metadata:
+                return json.dumps({
+                    "answer": f"Topic '{topic_name}' not found in workspace.",
+                    "origin": "delete_topic"
+                }, indent=2)
+
+            metadata.pop(topic_name)
+
+            with open(metadata_path, "w") as f:
+                json.dump(metadata, f, indent=2)
+
+            # Trigger re-embedding or index refresh here
+            embed_docs(user_id)
+
+            return json.dumps({
+                "answer": f"Topic '{topic_name}' deleted successfully from workspace.",
+                "origin": "delete_topic"
+            }, indent=2)
+
+        except Exception as e:
+            return json.dumps({
+                "answer": "Failed to delete topic.",
+                "error": str(e),
+                "origin": "delete_topic"
+            }, indent=2)
+
+    return delete_topic
