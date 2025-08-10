@@ -17,6 +17,16 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-ada-002")
 METADATA_PATH = "docs/metadata.json"
 
+# Load existing metadata or create new
+def load_metadata(metadata_path):
+    if os.path.exists(metadata_path):
+        with open(metadata_path, "r") as f:
+            metadata = json.load(f)
+    else:
+        metadata = {}
+    return metadata
+
+
 def build_search_docs_tool_with_memory(memory, llm,user_id):
     @tool(return_direct=True)
     def search_docs(query: str) -> str:
@@ -168,11 +178,7 @@ def build_update_metadata_tool(user_id: str):
             metadata_path = os.path.join(user_docs_dir, "metadata.json")
 
             # Load existing metadata or create new
-            if os.path.exists(metadata_path):
-                with open(metadata_path, "r") as f:
-                    metadata = json.load(f)
-            else:
-                metadata = {}
+            metadata = load_metadata(metadata_path)
 
             if topic not in metadata:
                 metadata[topic] = {"pdf": [], "wikipedia": [], "youtube": []}
@@ -222,3 +228,48 @@ def build_update_metadata_tool(user_id: str):
             }, indent=2)
 
     return update_metadata
+
+def build_recommend_topics_tool(llm,user_id):
+    @tool(return_direct=True)
+    def recommend_topics(dummy_input:str) -> str:
+        """
+        Recommend top 3 study topics based on available metadata resources.
+        """
+        # User-specific metadata path
+        user_docs_dir = os.path.join(user_id, "docs")
+        os.makedirs(user_docs_dir, exist_ok=True)
+        metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
+        metadata = load_metadata(metadata_path)
+        if not metadata:
+            return "No topics available to recommend."
+
+        topics_list = []
+        for topic, resources in metadata.items():
+            # Create a short description combining resource counts or names
+            pdfs = len(resources.get("pdf", []))
+            wikis = len(resources.get("wikipedia", []))
+            youtube = len(resources.get("youtube", []))
+            topics_list.append(f"- {topic} (PDFs: {pdfs}, Wikipedia: {wikis}, YouTube: {youtube})")
+
+        topics_str = "\n".join(topics_list)
+
+        prompt_template = PromptTemplate.from_template(f"""You are an AI study guide assistant.
+        Here is a list of topics with resource counts that I studied or going to study:
+        {topics_str}
+        Based on these topics, recommend the top 3 new topics to study next for a learner who wants to gain a
+        good understanding. They should be similar to above topics.
+        Provide a simple numbered list (1., 2., 3.) with short, clear explanations for each recommendation.
+        Do not use bold, italics, or any markdown formatting.
+        """)
+
+        prompt_text = prompt_template.format(topics=topics_str)
+
+        response = llm.invoke(prompt_text)
+
+        return json.dumps({
+            "answer": response.content,
+            "origin": "tool"
+        }, indent=2)
+
+    return recommend_topics
