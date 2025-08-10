@@ -7,8 +7,8 @@ from langchain.tools import tool
 from langchain.vectorstores import Chroma
 from langchain_openai import OpenAIEmbeddings
 from langchain.prompts import PromptTemplate
-
 from embedding import embed_docs
+import requests
 
 load_dotenv()
 
@@ -31,7 +31,8 @@ def build_search_docs_tool_with_memory(memory, llm,user_id):
     @tool(return_direct=True)
     def search_docs(query: str) -> str:
         """
-        Search embedded documents and return a JSON string with answer and source metadata including similarity scores.
+        Search embedded documents from workspace and return a JSON string with answer and source metadata
+        including similarity scores.
         """
         messages = memory.chat_memory.messages
         chat_history_str = "\n".join([
@@ -166,7 +167,7 @@ def build_update_metadata_tool(user_id: str):
             if not parts or len(parts) < 3:
                 return json.dumps({
                     "answer": "Invalid input format. Use one of: pdf:::topic:::filename | wiki:::topic:::title | youtube:::topic:::title:::url",
-                    "origin": "update_metadata"
+                    "origin": "tool"
                 }, indent=2)
 
             mode = parts[0].lower()
@@ -205,7 +206,7 @@ def build_update_metadata_tool(user_id: str):
             else:
                 return json.dumps({
                     "answer": "Invalid format for chosen type. Check your argument count.",
-                    "origin": "update_metadata"
+                    "origin": "tool"
                 }, indent=2)
 
             # Save updated metadata
@@ -217,14 +218,14 @@ def build_update_metadata_tool(user_id: str):
 
             return json.dumps({
                 "answer": action + " Also updated the embeddings for search.",
-                "origin": "update_metadata"
+                "origin": "tool"
             }, indent=2)
 
         except Exception as e:
             return json.dumps({
                 "answer": "Failed to update metadata.",
                 "error": str(e),
-                "origin": "update_metadata"
+                "origin": "tool"
             }, indent=2)
 
     return update_metadata
@@ -335,13 +336,13 @@ def build_delete_topic_tool(user_id: str):
             if not metadata:
                 return json.dumps({
                     "answer": "There are no topics in your workspace yet.",
-                    "origin": "delete_topic"
+                    "origin": "tool"
                 }, indent=2)
 
             if topic_name not in metadata:
                 return json.dumps({
                     "answer": f"Topic '{topic_name}' not found in workspace.",
-                    "origin": "delete_topic"
+                    "origin": "tool"
                 }, indent=2)
 
             metadata.pop(topic_name)
@@ -354,14 +355,68 @@ def build_delete_topic_tool(user_id: str):
 
             return json.dumps({
                 "answer": f"Topic '{topic_name}' deleted successfully from workspace.",
-                "origin": "delete_topic"
+                "origin": "tool"
             }, indent=2)
 
         except Exception as e:
             return json.dumps({
                 "answer": "Failed to delete topic.",
                 "error": str(e),
-                "origin": "delete_topic"
+                "origin": "tool"
             }, indent=2)
 
     return delete_topic
+
+DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
+
+def build_dictionary_tool():
+    @tool(return_direct=True)
+    def dictionary_lookup(word: str) -> str:
+        """
+        Lookup the definition or meaning of a word using the free Dictionary API. Only call this when there are words
+        meaning,mean or define.
+
+        Note:
+          This tool should be used sparingly and only for explicit dictionary lookups,
+          to avoid misuse for general queries better handled by search or QA tools.
+        """
+        try:
+            response = requests.get(DICTIONARY_API_URL + word)
+            response.raise_for_status()
+            data = response.json()
+
+            if isinstance(data, list) and data:
+                word_data = data[0]
+                meanings = word_data.get("meanings", [])
+                if meanings:
+                    definitions = []
+                    for meaning in meanings:
+                        part_of_speech = meaning.get("partOfSpeech", "Unknown")
+                        for definition in meaning.get("definitions", []):
+                            def_text = definition.get("definition", "No definition available.")
+                            example = definition.get("example", None)
+                            if example:
+                                definitions.append(f"{part_of_speech.capitalize()}: {def_text} (e.g., {example})")
+                            else:
+                                definitions.append(f"{part_of_speech.capitalize()}: {def_text}")
+                    definitions_text = "\n".join(definitions)
+                else:
+                    definitions_text = f"No definitions found for '{word}'."
+            else:
+                definitions_text = f"Word '{word}' not found in the dictionary."
+
+            return json.dumps({
+                "answer": definitions_text,
+                "origin": "tool",
+                "word": word
+            }, indent=2)
+
+        except requests.RequestException as e:
+            return json.dumps({
+                "answer": "Failed to fetch definition.",
+                "error": str(e),
+                "origin": "tool",
+                "word": word
+            }, indent=2)
+
+    return dictionary_lookup
