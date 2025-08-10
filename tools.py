@@ -520,7 +520,7 @@ def build_personality_tool(llm):
     def personality(dummy_input: str = "") -> str:
         """
         Provide a witty, humorous introduction about the AI assistant and its creator,
-        including the line: 'My name is AI-stein and I was created by Anu.'
+        including the line: 'My name is AI-stein and I was created by Anu. Also respond when user says `hi' or 'hello''
         """
         prompt_template = PromptTemplate.from_template("""
         You are a witty and knowledgeable AI self study assistant named AI-stein. 
@@ -533,8 +533,12 @@ def build_personality_tool(llm):
 
         response = llm.invoke(prompt_text)
 
+        final_response = (response.content + "\n""I can assist you in your studies for the topics in your workspace. "
+                                             "Also, I can recommend new topics to learn and can motivate you as well. "
+                                             "Just ask!")
+
         return json.dumps({
-            "answer": response.content,
+            "answer": final_response,
             "origin": "tool",
             "tool_name": "personality"
         }, indent=2)
