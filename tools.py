@@ -273,3 +273,48 @@ def build_recommend_topics_tool(llm,user_id):
         }, indent=2)
 
     return recommend_topics
+
+def build_summarize_workspace_tool(llm, user_id):
+    @tool(return_direct=True)
+    def summarize_workspace(dummy_input: str = "") -> str:
+        """
+        Summarize the topics and resources currently in the user's study workspace.
+        """
+        user_docs_dir = os.path.join(user_id, "docs")
+        os.makedirs(user_docs_dir, exist_ok=True)
+        metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
+        metadata = load_metadata(metadata_path)
+        if not metadata:
+            return "There are no topics in your workspace yet."
+
+        topics_list = []
+        for topic, resources in metadata.items():
+            pdfs = len(resources.get("pdf", []))
+            wikis = len(resources.get("wikipedia", []))
+            youtube = len(resources.get("youtube", []))
+            topics_list.append(f"- {topic} (PDFs: {pdfs}, Wikipedia: {wikis}, YouTube: {youtube})")
+
+        topics_str = "\n".join(topics_list)
+
+        prompt_template = PromptTemplate.from_template(f"""
+        You are an AI assistant summarizing a learner's study workspace.
+        Here are the topics currently in the workspace along with counts of available resources:
+        
+        {topics_str}
+        
+        Provide a clear and simple summary listing each topic and the counts of PDFs, Wikipedia articles, 
+        and YouTube videos available. Add emojis for PDFs, Wikipedia and Youtube if you can. 
+        Do not use any markdown formatting. 
+        """)
+
+        prompt_text = prompt_template.format(topics=topics_str)
+
+        response = llm.invoke(prompt_text)
+
+        return json.dumps({
+            "answer": response.content,
+            "origin": "tool"
+        }, indent=2)
+
+    return summarize_workspace
