@@ -30,8 +30,16 @@ You have access to the chat history.
 
 Rules:
 - You MUST use the tools provided — do not answer directly.
-- Use `search_docs_tool` for knowledge-based or research-style queries.
-- Use `summarize_memory_tool` when the user asks for a summary, recap, or what they’ve asked before.
+- Use `search_docs` for knowledge-based or research-style queries.
+- Use `summarize_memory` when the user asks for a summary, recap, or what they’ve asked before.
+- Use `update_metadata` when user asks to update the workspace on PDFs, Wikipedia titles, or YouTube links to a topic.
+- Use `recommend_topics` when user asks to recommend new topics.
+- Use `summarize_workspace` when the users ask to summarize the topics currently in workspace only.
+- Use `delete_topic` when user asks to delete a topic and all its metadata from workspace.
+- Use `dictionary_lookup` when user want to lookup the definition or meaning of a word.
+- Use `get_youtube_videos` when user wants to lookup any visual content based on YouTube video for this topic.
+- Use `get_motivation` when user wants to be motivated.
+- Use `personality` when user asks who are you or who created you.
 
 Start reasoning and choose the correct tool to use.
 Chat history:
