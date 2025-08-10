@@ -121,7 +121,8 @@ def build_search_docs_tool_with_memory(memory, llm,user_id):
             "answer": answer_text,
             "sources": source_list,
             "youtube": youtube_recommendations,
-            "origin": "tool"
+            "origin": "tool",
+            "tool_name": "search_docs"
         }, indent=2)
 
     return search_docs
@@ -155,7 +156,8 @@ def build_summarize_memory_tool(memory, llm):
 
         return json.dumps({
             "answer": summary_text,
-            "origin": "tool"
+            "origin": "tool",
+            "tool_name": "summarize_memory"
         }, indent=2)
 
     return summarize_memory
@@ -174,7 +176,7 @@ def build_update_metadata_tool(user_id: str):
             parts = input.strip().split(":::")
             if not parts or len(parts) < 3:
                 return json.dumps({
-                    "answer": "Invalid input format. Use one of: pdf:::topic:::filename | wiki:::topic:::title | youtube:::topic:::title:::url",
+                    "answer": "Invalid input format. Please try again with correct formating",
                     "origin": "tool"
                 }, indent=2)
 
@@ -226,7 +228,8 @@ def build_update_metadata_tool(user_id: str):
 
             return json.dumps({
                 "answer": action + " Also updated the embeddings for search.",
-                "origin": "tool"
+                "origin": "tool",
+                "tool_name": "update_metadata"
             }, indent=2)
 
         except Exception as e:
@@ -278,7 +281,8 @@ def build_recommend_topics_tool(llm,user_id):
 
         return json.dumps({
             "answer": response.content,
-            "origin": "tool"
+            "origin": "tool",
+            "tool_name": "recommend_topics"
         }, indent=2)
 
     return recommend_topics
@@ -323,7 +327,8 @@ def build_summarize_workspace_tool(llm, user_id):
 
         return json.dumps({
             "answer": response.content,
-            "origin": "tool"
+            "origin": "tool",
+            "tool_name": "summarize_workspace"
         }, indent=2)
 
     return summarize_workspace
@@ -363,7 +368,8 @@ def build_delete_topic_tool(user_id: str):
 
             return json.dumps({
                 "answer": f"Topic '{topic_name}' deleted successfully from workspace.",
-                "origin": "tool"
+                "origin": "tool",
+                "tool_name": "delete_topic"
             }, indent=2)
 
         except Exception as e:
@@ -414,6 +420,7 @@ def build_dictionary_tool():
             return json.dumps({
                 "answer": definitions_text,
                 "origin": "tool",
+                "tool_name": "dictionary_lookup",
                 "word": word
             }, indent=2)
 
@@ -478,7 +485,8 @@ def build_youtube_videos_tool(user_id: str):
             return json.dumps({
                 "answer": f"Found {len(youtube_list)} YouTube video(s) for topic '{topic_name}'.",
                 "videos": videos_with_thumbnails,
-                "origin": "tool"
+                "origin": "tool",
+                "tool_name": "get_youtube_videos"
             }, indent=2)
 
         except Exception as e:
@@ -499,7 +507,8 @@ def build_motivation_tool():
         quote = random.choice(MOTIVATION_QUOTES)
         return json.dumps({
             "answer": f"Here's a quote to cheer you up : {quote}",
-            "origin": "tool"
+            "origin": "tool",
+            "tool_name": "get_motivation"
         }, indent=2)
 
     return get_motivation
