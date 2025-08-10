@@ -12,10 +12,13 @@ import requests
 
 load_dotenv()
 
+# ---- constants -----
 CHROMA_DIR = "chroma_db"
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-ada-002")
 METADATA_PATH = "docs/metadata.json"
+DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
+
 
 # Load existing metadata or create new
 def load_metadata(metadata_path):
@@ -366,8 +369,6 @@ def build_delete_topic_tool(user_id: str):
             }, indent=2)
 
     return delete_topic
-
-DICTIONARY_API_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
 
 def build_dictionary_tool():
     @tool(return_direct=True)
