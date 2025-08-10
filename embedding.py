@@ -127,7 +127,7 @@ def embed_docs(user_id: str):
             logger.info(f"Skipping unchanged: {concept}")
             continue
 
-        print(f"Embedding: {concept}")
+        logger.info(f"Embedding: {concept}")
 
         # PDFs
         for pdf_file in info.get("pdf", []):

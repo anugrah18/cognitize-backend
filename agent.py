@@ -4,7 +4,7 @@ import os
 from dotenv import load_dotenv
 from langchain.memory import ConversationSummaryBufferMemory
 from typing import Dict
-from tools import build_search_docs_tool_with_memory,build_summarize_memory_tool
+from tools import build_search_docs_tool_with_memory, build_summarize_memory_tool, build_update_metadata_tool
 
 load_dotenv()
 OPENAPI_KEY = os.getenv("OPENAI_API_KEY")
@@ -49,10 +49,11 @@ def build_agent_with_memory_for_user(user_id: str):
     # Tool setup
     search_docs_tool = build_search_docs_tool_with_memory(memory, llm,user_id)
     summarize_tool = build_summarize_memory_tool(memory, llm)
+    update_metadata_tool = build_update_metadata_tool(user_id)
 
     # Initialize the ReAct-style agent with conversational memory and tool forcing
     agent = initialize_agent(
-        tools = [search_docs_tool,summarize_tool],
+        tools = [search_docs_tool,summarize_tool,update_metadata_tool],
         llm= llm,
         agent = AgentType.CONVERSATIONAL_REACT_DESCRIPTION,
         agent_kwargs={"prefix": custom_prefix},

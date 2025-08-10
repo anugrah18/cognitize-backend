@@ -8,6 +8,8 @@ from langchain.vectorstores import Chroma
 from langchain_openai import OpenAIEmbeddings
 from langchain.prompts import PromptTemplate
 
+from embedding import embed_docs
+
 load_dotenv()
 
 CHROMA_DIR = "chroma_db"
@@ -139,4 +141,84 @@ def build_summarize_memory_tool(memory, llm):
 
     return summarize_memory
 
+def build_update_metadata_tool(user_id: str):
+    @tool(return_direct=True)
+    def update_metadata(input: str) -> str:
+        """
+        Update metadata.json by adding PDFs, Wikipedia titles, or YouTube links to a topic.
+        Input format:
+          - pdf:::<topic>:::<filename>
+          - wiki:::<topic>:::<wikipedia_title>
+          - youtube:::<topic>:::<video_title>:::<url>
+        """
+        try:
+            parts = input.strip().split(":::")
+            if not parts or len(parts) < 3:
+                return json.dumps({
+                    "answer": "Invalid input format. Use one of: pdf:::topic:::filename | wiki:::topic:::title | youtube:::topic:::title:::url",
+                    "origin": "update_metadata"
+                }, indent=2)
 
+            mode = parts[0].lower()
+            topic = parts[1]
+
+            # User-specific metadata path
+            user_docs_dir = os.path.join(user_id, "docs")
+            os.makedirs(user_docs_dir, exist_ok=True)
+            metadata_path = os.path.join(user_docs_dir, "metadata.json")
+
+            # Load existing metadata or create new
+            if os.path.exists(metadata_path):
+                with open(metadata_path, "r") as f:
+                    metadata = json.load(f)
+            else:
+                metadata = {}
+
+            if topic not in metadata:
+                metadata[topic] = {"pdf": [], "wikipedia": [], "youtube": []}
+
+            if mode == "pdf" and len(parts) == 3:
+                pdf_filename = parts[2]
+                if pdf_filename not in metadata[topic]["pdf"]:
+                    metadata[topic]["pdf"].append(pdf_filename)
+                action = f"PDF '{pdf_filename}' added to topic '{topic}'."
+
+            elif mode == "wiki" and len(parts) == 3:
+                wiki_title = parts[2]
+                if wiki_title not in metadata[topic]["wikipedia"]:
+                    metadata[topic]["wikipedia"].append(wiki_title)
+                action = f"Wikipedia entry '{wiki_title}' added to topic '{topic}'."
+
+            elif mode == "youtube" and len(parts) == 4:
+                video_title, video_url = parts[2], parts[3]
+                entry = {"title": video_title, "link": video_url}
+                if entry not in metadata[topic]["youtube"]:
+                    metadata[topic]["youtube"].append(entry)
+                action = f"YouTube video '{video_title}' added to topic '{topic}'."
+
+            else:
+                return json.dumps({
+                    "answer": "Invalid format for chosen type. Check your argument count.",
+                    "origin": "update_metadata"
+                }, indent=2)
+
+            # Save updated metadata
+            with open(metadata_path, "w") as f:
+                json.dump(metadata, f, indent=2)
+
+            # Refresh embeddings for this user
+            embed_docs(user_id)
+
+            return json.dumps({
+                "answer": action + " Also updated the embeddings for search.",
+                "origin": "update_metadata"
+            }, indent=2)
+
+        except Exception as e:
+            return json.dumps({
+                "answer": "Failed to update metadata.",
+                "error": str(e),
+                "origin": "update_metadata"
+            }, indent=2)
+
+    return update_metadata
