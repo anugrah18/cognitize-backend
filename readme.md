@@ -28,8 +28,8 @@ This project provides a backend service implementing a ReAct-style conversationa
 1. Clone the repository
 
 ```bash
-git clone https://github.com/anugrah18/your-project.git
-cd your-project
+git clone https://github.com/anugrah18/cognitize-backend.git
+cd cognitize-backend
 ```
 
 2. Create and activate a virtual environment (optional but recommended)
