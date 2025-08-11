@@ -12,7 +12,9 @@ load_dotenv()
 OPENAPI_KEY = os.getenv("OPENAI_API_KEY")
 
 # ---- Langsmith Tracing setup ----
-# TODO: ADD LANGSMITH TRACING.
+os.environ["LANGCHAIN_API_KEY"] = os.getenv("LANGSMITH_API_KEY")
+os.environ["LANGCHAIN_PROJECT"] = os.getenv("LANGCHAIN_PROJECT", "CognitizeBackend")
+os.environ["LANGCHAIN_TRACING_V2"] = os.getenv("LANGCHAIN_TRACING_V2", "true")
 
 # ---- Define the LLM ----
 llm = ChatOpenAI(
